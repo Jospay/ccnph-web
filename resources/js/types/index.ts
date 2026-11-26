@@ -53,6 +53,7 @@ export interface FormField {
   options?: FormFieldOptions[];
   required?: boolean;
   col?: number;
+  visibleWhen?: (form: Record<string, any>) => boolean;
   // text-based
   minlength?: number;
   maxlength?: number;

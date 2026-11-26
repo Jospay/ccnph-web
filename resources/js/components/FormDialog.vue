@@ -79,13 +79,17 @@ const baseline = ref<Record<string, any>>({});
 
 // check if there are any changes
 const fieldMap = Object.fromEntries(props.fields.map((f) => [f.name, f]));
+// fields currently visible (supports conditional fields)
+const visibleFields = computed(() =>
+  props.fields.filter((f) => !f.visibleWhen || f.visibleWhen(form)),
+);
 const hasChanges = computed(() => {
   return Object.keys(form.data()).some((key) => {
     const field = fieldMap[key];
 
     if (!field) {
-return false;
-}
+      return false;
+    }
 
     let current = form[key];
     let original = baseline.value[key];
@@ -98,8 +102,8 @@ return false;
     ) {
       const toNumber = (val: any) => {
         if (val === '' || val === null || val === undefined) {
-return null;
-}
+          return null;
+        }
 
         return Number(val);
       };
@@ -117,8 +121,8 @@ watch(
   () => props.initialValues,
   (newValues) => {
     if (!newValues) {
-return;
-}
+      return;
+    }
 
     const defaults = {
       ...Object.fromEntries(props.fields.map((f) => [f.name, ''])),
@@ -140,11 +144,11 @@ const { handleFileChange, fileInputKeys } = useFileValidation(form);
 
 // validation
 const isValid = computed(() => {
-  // Check if all required fields are filled
-  const requiredFieldsFilled = props.fields.every((f) => {
+  // check only the visible fields. because a hidden required field would block submit
+  const requiredFieldsFilled = visibleFields.value.every((f) => {
     if (!f.required) {
-return true;
-}
+      return true;
+    }
 
     // checker for checkbox group
     const value = form[f.name];
@@ -242,7 +246,7 @@ const handleSubmit = () => {
           ]"
         >
           <div
-            v-for="field in fields"
+            v-for="field in visibleFields"
             :key="field.name"
             :class="['space-y-2', field.col === 2 ? 'col-span-2' : '']"
           >
