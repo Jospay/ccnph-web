@@ -11,6 +11,8 @@ use Illuminate\Validation\Rule;
 use App\Enums\CooperativeNationalStatus;
 use App\Http\Resources\ProductManagementIndexResource;
 use App\Http\Resources\ProductManagementShowResource;
+use App\Http\Requests\OnlineStoreManagement\UpdateProductNationalStatusRequest;
+use Illuminate\Http\RedirectResponse;
 use App\Models\Cooperative;
 use App\Models\UserType;
 use App\Models\Shop;
@@ -103,5 +105,19 @@ class ProductManagementController extends Controller
                 'variants.attributeValues:id,attribute_id,value',
             ])
         );
+    }
+
+    public function updateNationalStatus(UpdateProductNationalStatusRequest $request, Product $product,): RedirectResponse 
+    {
+        $status = CooperativeNationalStatus::from($request->validated('national_status'));
+
+        $product->update([
+            'national_status' => $status,
+            'national_reject_reason' => $status === CooperativeNationalStatus::REJECTED
+                ? $request->validated('national_reject_reason')
+                : null,
+        ]);
+
+        return back();
     }
 }
