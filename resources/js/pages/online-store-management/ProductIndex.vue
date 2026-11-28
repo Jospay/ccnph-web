@@ -9,8 +9,9 @@ import {
   ShoppingBagIcon,
   StarIcon,
   StoreIcon,
+  MoreHorizontalIcon,
 } from 'lucide-vue-next';
-import { ref, watch } from 'vue';
+import { ref, watch, computed } from 'vue';
 import Pagination from '@/components/Pagination.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,8 +23,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import AppLayout from '@/layouts/AppLayout.vue';
+import FormDialog from '@/components/FormDialog.vue';
 import ProductDetailsDialog from '@/components/online-store-management/ProductDetailsDialog.vue';
+import { getNationalStatusFields } from '@/features/online-store-management/fields';
+import { toast } from 'vue-sonner';
 import ccnphOnlineStore from '@/routes/ccnph-online-store';
 import type {
   ApiResponse,
@@ -127,6 +138,38 @@ const showProductDetails = async (slug: string) => {
     console.error(error);
   }
 };
+
+// --- national status change ---
+const statusTarget = ref<ProductManagementIndex | null>(null);
+const isStatusOpen = ref(false);
+
+const openStatusDialog = (product: ProductManagementIndex) => {
+  statusTarget.value = product;
+  isStatusOpen.value = true;
+};
+
+const nationalStatusFields = computed(() =>
+  getNationalStatusFields(statusTarget.value?.national_status ?? null),
+);
+
+const nationalStatusInitial = computed(() => ({
+  national_status: '',
+  national_reject_reason: '',
+}));
+
+const nationalStatusEndpoint = computed(() =>
+  ccnphOnlineStore.products.updateNationalStatus(
+    statusTarget.value?.slug ?? '',
+  ),
+);
+
+// reason is mandatory only when rejecting
+const isNationalStatusValid = (form: {
+  national_status: string;
+  national_reject_reason: string;
+}) =>
+  form.national_status !== 'rejected' ||
+  !!String(form.national_reject_reason ?? '').trim();
 </script>
 
 <template>
@@ -230,6 +273,36 @@ const showProductDetails = async (slug: string) => {
           @keydown.enter="showProductDetails(product.slug)"
         >
           <div class="relative aspect-4/3 bg-muted">
+            <div
+              v-if="can_mutate && product.cooperative_scope === 'national'"
+              class="absolute top-2 right-2"
+              @click.stop
+              @keydown.enter.stop
+              @keydown.space.stop
+            >
+              <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                  <Button
+                    variant="secondary"
+                    class="h-8 w-8 cursor-pointer p-0 shadow"
+                  >
+                    <span class="sr-only">Open menu</span>
+                    <MoreHorizontalIcon class="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" class="border-2">
+                  <DropdownMenuLabel class="text-gray-500"
+                    >Actions</DropdownMenuLabel
+                  >
+                  <DropdownMenuItem
+                    class="cursor-pointer text-blue-500 focus:text-blue-600"
+                    @click="openStatusDialog(product)"
+                  >
+                    Change National Status
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
             <img
               v-if="product.thumbnail_url"
               :src="product.thumbnail_url"
@@ -367,6 +440,19 @@ const showProductDetails = async (slug: string) => {
       v-model:open="isDetailsOpen"
       :product="selectedProduct"
       :loading="http.processing || !selectedProduct"
+    />
+
+    <FormDialog
+      :key="statusTarget?.id"
+      v-model:open="isStatusOpen"
+      title="Change National Status"
+      :description="`Current status: ${statusTarget?.national_status?.replaceAll('_', ' ') ?? '-'}`"
+      :fields="nationalStatusFields"
+      :endpoint="nationalStatusEndpoint"
+      :initial-values="nationalStatusInitial"
+      :extra-valid="isNationalStatusValid"
+      show-default
+      @success="toast.success('National status updated successfully!')"
     />
   </AppLayout>
 </template>
