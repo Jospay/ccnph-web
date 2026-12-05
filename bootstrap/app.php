@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\Api\CheckUserType as ApiCheckUserType;
 use App\Http\Middleware\CheckServiceAccess;
 use App\Http\Middleware\CheckUserType;
 use App\Http\Middleware\EnsureDriver;
@@ -45,7 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'service_access' => CheckServiceAccess::class,
             'seller' => EnsureUserIsSeller::class,
             'driver.api' => EnsureDriver::class,
-            'role.api' => CheckUserType::class,
+            'role.api' => ApiCheckUserType::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
